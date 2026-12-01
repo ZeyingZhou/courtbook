@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { confirmBooking } from './bookings.ts';
+import { confirmBooking, getNextBooking } from './bookings.ts';
 import { formatLocalDate, getSlots, getSlotStatus, slotKey, slotStart } from './availability.ts';
 import type { Slot } from '../types/availability.ts';
 
@@ -84,4 +84,17 @@ test('confirmation identity includes facility, court, local date and start hour'
     assert.notEqual(second.bookings[0].id, second.bookings[1].id, field);
     assert.equal(first.bookings.length, 1);
   }
+});
+
+test('upcoming bookings select the earliest start and advance at that start', () => {
+  const slot = slotWithStatus('available');
+  const laterSlot = { ...slot, date: formatLocalDate(new Date(2030, 5, 11)) };
+  const earliest = { id: slotKey(slot), slot, confirmedAt: now.getTime() };
+  const later = { id: slotKey(laterSlot), slot: laterSlot, confirmedAt: now.getTime() };
+  const bookings = [later, earliest];
+
+  assert.equal(getNextBooking([], now), undefined);
+  assert.equal(getNextBooking(bookings, now), earliest);
+  assert.equal(getNextBooking(bookings, slotStart(slot)), later);
+  assert.equal(getNextBooking(bookings, slotStart(laterSlot)), undefined);
 });
