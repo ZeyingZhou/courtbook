@@ -7,12 +7,12 @@ import ThemedText from '@/components/Themed/ThemedText';
 import BookingReview from '@/components/bookings/BookingReview';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { facilities } from '@/data/courts';
-import { formatHour, formatLocalDate, getSlots, getSlotStatus, slotKey } from '@/domain/availability';
+import { formatHour, formatLocalDate, getSlots, getSlotStatus, isLocalDate, slotKey } from '@/domain/availability';
 import type { Slot } from '@/types/availability';
 import { useBookings } from '@/providers/BookingsProvider';
 
@@ -25,8 +25,17 @@ export default function Courts() {
   const [selectedDate, setSelectedDate] = useState(() => formatLocalDate(new Date()));
   const [selectedFacility, setSelectedFacility] = useState(facilities[0]);
   const [draft, setDraft] = useState<Draft>({ kind: 'selecting', selection: null });
+  const { bookingDate, bookingRequest } = useLocalSearchParams();
+  const [appliedRequest, setAppliedRequest] = useState<string>();
   const { bookings, confirm } = useBookings();
   const [now, setNow] = useState(() => new Date());
+  if (typeof bookingRequest === 'string' && bookingRequest && bookingRequest !== appliedRequest
+    && typeof bookingDate === 'string' && isLocalDate(bookingDate)) {
+    setAppliedRequest(bookingRequest);
+    setSelectedDate(bookingDate);
+    setDraft({ kind: 'selecting', selection: null });
+  }
+
   useFocusEffect(useCallback(() => {
     setNow(new Date());
     return () => setDraft((current) => current.kind === 'selecting'
@@ -82,6 +91,7 @@ export default function Courts() {
           }}
         />
         <DateSelector
+          key={appliedRequest}
           selectedDate={selectedDate}
           onDateChange={(date) => { setSelectedDate(date); setDraft({ kind: 'selecting', selection: null }); }}
         />
